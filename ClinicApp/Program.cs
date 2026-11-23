@@ -136,6 +136,21 @@ public class Program
 
         TestGrowablePatientManager();
 
+        // Сесію завантажуємо після початкових даних: дублікати Load пропустить сам.
+        if (clinic.Session.Exists())
+        {
+            Console.WriteLine();
+            Console.Write("Знайдено збережену сесію. Завантажити? (y/n): ");
+
+            if (Console.ReadLine()?.Trim().ToLower() == "y")
+            {
+                int loaded = clinic.Session.Load(clinic);
+
+                Console.WriteLine($"Завантажено {loaded} пацієнтів.");
+                clinic.Logger.LogInfo($"Сесію завантажено: {loaded} пацієнтів");
+            }
+        }
+
         while (true)
         {
             Console.WriteLine();
@@ -159,6 +174,11 @@ public class Program
             {
                 if (choice == "0" || choice == null)
                 {
+                    if (choice == "0")
+                    {
+                        SaveSessionOnExit(clinic);
+                    }
+
                     break;
                 }
 
@@ -358,6 +378,35 @@ public class Program
         foreach (PatientStats item in stats)
         {
             Console.WriteLine(item);
+        }
+    }
+
+    public static void SaveSessionOnExit(Clinic clinic)
+    {
+        Console.Write("Зберегти сесію? (y/n): ");
+
+        if (Console.ReadLine()?.Trim().ToLower() != "y")
+        {
+            return;
+        }
+
+        // Помилка запису не повинна обірвати вихід мовчки — користувач має дізнатися, що дані не збережено.
+        try
+        {
+            clinic.Session.Save(clinic);
+
+            Console.WriteLine("Сесію збережено.");
+            clinic.Logger.LogInfo("Сесію збережено");
+        }
+        catch (IOException ex)
+        {
+            Console.WriteLine($"Не вдалося зберегти сесію: {ex.Message}");
+            clinic.Logger.LogError($"Помилка збереження сесії: {ex.Message}");
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            Console.WriteLine($"Немає доступу до файлу сесії: {ex.Message}");
+            clinic.Logger.LogError($"Помилка збереження сесії: {ex.Message}");
         }
     }
 
