@@ -19,6 +19,7 @@ public class Clinic
     public AnalyticsManager Analytics { get; }
     public TreatmentPlanManager TreatmentPlans { get; }
     public ClinicLogger Logger { get; }
+    public ClinicExporter Exporter { get; }
 
     public Clinic(string name)
     {
@@ -33,6 +34,7 @@ public class Clinic
         Analytics = new AnalyticsManager(Appointments, Doctors, Patients);
         TreatmentPlans = new TreatmentPlanManager();
         Logger = new ClinicLogger();
+        Exporter = new ClinicExporter(this);
     }
 
     public void DisplaySchedule(DateTime date)

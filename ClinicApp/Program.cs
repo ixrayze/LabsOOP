@@ -369,6 +369,7 @@ public class Program
             Console.WriteLine("── Файли ──────────────────────────────");
             Console.WriteLine("  1. Останні рядки лога");
             Console.WriteLine("  2. Очистити лог");
+            Console.WriteLine("  3. Експортувати всі звіти");
             Console.WriteLine("  0. Назад");
             Console.Write("Оберіть: ");
 
@@ -406,6 +407,32 @@ public class Program
             {
                 clinic.Logger.Clear();
                 Console.WriteLine("Лог очищено.");
+            }
+            else if (choice == "3")
+            {
+                try
+                {
+                    string[] paths = clinic.Exporter.ExportAll();
+
+                    Console.WriteLine("Звіти збережено:");
+
+                    for (int i = 0; i < paths.Length; i++)
+                    {
+                        Console.WriteLine($"  {paths[i]}");
+                    }
+
+                    clinic.Logger.LogInfo($"Експортовано звітів: {paths.Length}");
+                }
+                catch (IOException ex)
+                {
+                    Console.WriteLine($"Не вдалося записати звіт: {ex.Message}");
+                    clinic.Logger.LogError($"Помилка експорту: {ex.Message}");
+                }
+                catch (UnauthorizedAccessException ex)
+                {
+                    Console.WriteLine($"Немає доступу до файлу: {ex.Message}");
+                    clinic.Logger.LogError($"Помилка експорту: {ex.Message}");
+                }
             }
             else
             {
