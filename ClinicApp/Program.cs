@@ -370,6 +370,7 @@ public class Program
             Console.WriteLine("  1. Останні рядки лога");
             Console.WriteLine("  2. Очистити лог");
             Console.WriteLine("  3. Експортувати всі звіти");
+            Console.WriteLine("  4. Імпорт пацієнтів з CSV");
             Console.WriteLine("  0. Назад");
             Console.Write("Оберіть: ");
 
@@ -433,6 +434,21 @@ public class Program
                     Console.WriteLine($"Немає доступу до файлу: {ex.Message}");
                     clinic.Logger.LogError($"Помилка експорту: {ex.Message}");
                 }
+            }
+            else if (choice == "4")
+            {
+                Console.Write("Шлях до CSV-файлу: ");
+
+                string path = Console.ReadLine() ?? "";
+
+                ImportResult result =
+                    new CsvImporter().ImportPatients(clinic, path.Trim());
+
+                result.Print();
+
+                clinic.Logger.LogInfo(
+                    $"Імпорт пацієнтів з {path.Trim()}: " +
+                    $"імпортовано {result.Imported}, пропущено {result.Skipped}");
             }
             else
             {
