@@ -149,6 +149,7 @@ public class Program
             Console.WriteLine("7. Звіт          — загальна статистика");
             Console.WriteLine("8. Аналітика     — рейтинги лікарів і пацієнтів");
             Console.WriteLine("9. Плани лікування — рефлексія, атрибути");
+            Console.WriteLine("10. Файли        — журнал, звіти, імпорт");
             Console.WriteLine("0. Вийти");
             Console.Write("Ваш вибір: ");
 
@@ -197,6 +198,10 @@ public class Program
                 {
                     TreatmentPlansMenu(clinic);
                 }
+                else if (choice == "10")
+                {
+                    FilesMenu(clinic);
+                }
                 else
                 {
                     Console.WriteLine("Невідомий пункт меню.");
@@ -206,21 +211,29 @@ public class Program
             {
                 Console.WriteLine(
                     "Введіть число у правильному форматі.");
+                clinic.Logger.LogWarning(
+                    "Помилка введення: некоректний формат числа.");
             }
             catch (OverflowException)
             {
                 Console.WriteLine(
                     "Введене число завелике.");
+                clinic.Logger.LogWarning(
+                    "Помилка введення: число завелике.");
             }
             catch (ArgumentOutOfRangeException ex)
             {
                 Console.WriteLine(
                     $"Помилка: {ex.Message}");
+                clinic.Logger.LogWarning(
+                    $"Помилка введення: {ex.Message}");
             }
             catch (ArgumentException ex)
             {
                 Console.WriteLine(
                     $"Помилка: {ex.Message}");
+                clinic.Logger.LogWarning(
+                    $"Помилка введення: {ex.Message}");
             }
         }
     }
@@ -345,6 +358,59 @@ public class Program
         foreach (PatientStats item in stats)
         {
             Console.WriteLine(item);
+        }
+    }
+
+    public static void FilesMenu(Clinic clinic)
+    {
+        while (true)
+        {
+            Console.WriteLine();
+            Console.WriteLine("── Файли ──────────────────────────────");
+            Console.WriteLine("  1. Останні рядки лога");
+            Console.WriteLine("  2. Очистити лог");
+            Console.WriteLine("  0. Назад");
+            Console.Write("Оберіть: ");
+
+            string? choice = Console.ReadLine();
+
+            if (choice == "0" || choice == null)
+            {
+                return;
+            }
+
+            if (choice == "1")
+            {
+                Console.Write("Скільки рядків показати: ");
+
+                if (!int.TryParse(Console.ReadLine(), out int count) || count <= 0)
+                {
+                    Console.WriteLine("Введіть додатне ціле число.");
+                    continue;
+                }
+
+                string[] lines = clinic.Logger.GetLastLines(count);
+
+                if (lines.Length == 0)
+                {
+                    Console.WriteLine("Лог порожній.");
+                    continue;
+                }
+
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    Console.WriteLine(lines[i]);
+                }
+            }
+            else if (choice == "2")
+            {
+                clinic.Logger.Clear();
+                Console.WriteLine("Лог очищено.");
+            }
+            else
+            {
+                Console.WriteLine("Невідомий пункт меню.");
+            }
         }
     }
 
@@ -651,6 +717,7 @@ public class Program
                 if (clinic.Billing.PayAppointment(appointmentId))
                 {
                     Console.WriteLine($"Запис [{appointmentId}] оплачено.");
+                    clinic.Logger.LogInfo($"Запис #{appointmentId} оплачено");
                 }
                 else
                 {
@@ -912,21 +979,29 @@ public class Program
         {
             Console.WriteLine(
                 "Введіть число у правильному форматі.");
+            clinic.Logger.LogWarning(
+                "Помилка введення: некоректний формат числа.");
         }
         catch (OverflowException)
         {
             Console.WriteLine(
                 "Введене число завелике.");
+            clinic.Logger.LogWarning(
+                "Помилка введення: число завелике.");
         }
         catch (ArgumentOutOfRangeException ex)
         {
             Console.WriteLine(
                 $"Помилка: {ex.Message}");
+            clinic.Logger.LogWarning(
+                $"Помилка введення: {ex.Message}");
         }
         catch (ArgumentException ex)
         {
             Console.WriteLine(
                 $"Помилка: {ex.Message}");
+            clinic.Logger.LogWarning(
+                $"Помилка введення: {ex.Message}");
         }
     }
 }
@@ -1091,6 +1166,8 @@ public class Program
                             phone);
 
                     clinic.Patients.Add(patient);
+                    clinic.Logger.LogInfo(
+                        $"Додано пацієнта #{patient.Id}: {patient.FullName}");
                 }
                 else if (choice == "3")
                 {
@@ -1155,21 +1232,29 @@ public class Program
             {
                 Console.WriteLine(
                     "Введіть число у правильному форматі.");
+                clinic.Logger.LogWarning(
+                    "Помилка введення: некоректний формат числа.");
             }
             catch (OverflowException)
             {
                 Console.WriteLine(
                     "Введене число завелике.");
+                clinic.Logger.LogWarning(
+                    "Помилка введення: число завелике.");
             }
             catch (ArgumentOutOfRangeException ex)
             {
                 Console.WriteLine(
                     $"Помилка: {ex.Message}");
+                clinic.Logger.LogWarning(
+                    $"Помилка введення: {ex.Message}");
             }
             catch (ArgumentException ex)
             {
                 Console.WriteLine(
                     $"Помилка: {ex.Message}");
+                clinic.Logger.LogWarning(
+                    $"Помилка введення: {ex.Message}");
             }
         }
     }
@@ -1263,6 +1348,8 @@ public class Program
                             workEndHour);
 
                     clinic.Doctors.Add(doctor);
+                    clinic.Logger.LogInfo(
+                        $"Додано лікаря #{doctor.Id}: {doctor.FullName}");
                 }
                 else if (choice == "3")
                 {
@@ -1377,21 +1464,29 @@ public class Program
             {
                 Console.WriteLine(
                     "Введіть число у правильному форматі.");
+                clinic.Logger.LogWarning(
+                    "Помилка введення: некоректний формат числа.");
             }
             catch (OverflowException)
             {
                 Console.WriteLine(
                     "Введене число завелике.");
+                clinic.Logger.LogWarning(
+                    "Помилка введення: число завелике.");
             }
             catch (ArgumentOutOfRangeException ex)
             {
                 Console.WriteLine(
                     $"Помилка: {ex.Message}");
+                clinic.Logger.LogWarning(
+                    $"Помилка введення: {ex.Message}");
             }
             catch (ArgumentException ex)
             {
                 Console.WriteLine(
                     $"Помилка: {ex.Message}");
+                clinic.Logger.LogWarning(
+                    $"Помилка введення: {ex.Message}");
             }
         }
     }
@@ -1512,11 +1607,23 @@ public class Program
                             minute,
                             0);
 
-                    clinic.Appointments.Book(
-                        patientId,
-                        doctorId,
-                        scheduledAt,
-                        duration);
+                    bool booked =
+                        clinic.Appointments.Book(
+                            patientId,
+                            doctorId,
+                            scheduledAt,
+                            duration);
+
+                    if (booked)
+                    {
+                        // Book повертає лише bool, тож новий запис — останній у списку.
+                        Appointment created =
+                            clinic.Appointments[clinic.Appointments.Count - 1]!;
+
+                        clinic.Logger.LogInfo(
+                            $"Запис #{created.Id} створено: " +
+                            $"пацієнт #{patientId} → лікар #{doctorId}");
+                    }
                 }
                 else if (choice == "3")
                 {
@@ -1605,6 +1712,8 @@ public class Program
                     {
                         Console.WriteLine(
                             "Запис скасовано.");
+                        clinic.Logger.LogInfo(
+                            $"Запис #{id} скасовано: {reason}");
                     }
                     else
                     {
@@ -1629,6 +1738,8 @@ public class Program
                     {
                         Console.WriteLine(
                             "Запис завершено.");
+                        clinic.Logger.LogInfo(
+                            $"Запис #{id} завершено");
                     }
                     else
                     {
@@ -1695,21 +1806,29 @@ public class Program
             {
                 Console.WriteLine(
                     "Введіть число у правильному форматі.");
+                clinic.Logger.LogWarning(
+                    "Помилка введення: некоректний формат числа.");
             }
             catch (OverflowException)
             {
                 Console.WriteLine(
                     "Введене число завелике.");
+                clinic.Logger.LogWarning(
+                    "Помилка введення: число завелике.");
             }
             catch (ArgumentOutOfRangeException ex)
             {
                 Console.WriteLine(
                     $"Помилка: {ex.Message}");
+                clinic.Logger.LogWarning(
+                    $"Помилка введення: {ex.Message}");
             }
             catch (ArgumentException ex)
             {
                 Console.WriteLine(
                     $"Помилка: {ex.Message}");
+                clinic.Logger.LogWarning(
+                    $"Помилка введення: {ex.Message}");
             }
         }
     }
