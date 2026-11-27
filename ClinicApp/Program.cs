@@ -180,6 +180,23 @@ public class Program
                 {
                     if (choice == "0")
                     {
+                        // Підсумок — явна дія користувача перед виходом, а не реакція на подію.
+                        clinic.Tracker.PrintSummary();
+
+                        try
+                        {
+                            clinic.Tracker.SaveSummary();
+                            Console.WriteLine("Підсумок збережено у session_summary.txt.");
+                        }
+                        catch (IOException ex)
+                        {
+                            Console.WriteLine($"Не вдалося зберегти підсумок: {ex.Message}");
+                        }
+                        catch (UnauthorizedAccessException ex)
+                        {
+                            Console.WriteLine($"Немає доступу до файлу підсумку: {ex.Message}");
+                        }
+
                         SaveSessionOnExit(clinic);
                     }
 
