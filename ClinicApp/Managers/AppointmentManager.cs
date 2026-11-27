@@ -1,12 +1,16 @@
 
 using ClinicApp.Models;
 using ClinicApp.Interfaces;
+using ClinicApp.Events;
 
 namespace ClinicApp.Managers;
 
 public class AppointmentManager
 {
     private const int MaxAppointments = 500;
+
+    // Менеджер лише повідомляє «запис створено»; хто й як реагує — вирішують підписники.
+    public event EventHandler<AppointmentEventArgs>? AppointmentBooked;
 
     private Appointment[] _appointments = new Appointment[MaxAppointments];
     private int _count;
@@ -127,6 +131,17 @@ public class AppointmentManager
             $"Запис [{appointment.Id}] створено: " +
             $"{patient.FullName} → {doctor.FullName} о " +
             $"{appointment.ScheduledAt:dd.MM.yyyy HH:mm}");
+
+        // Спільний метод для Book/BookUrgent/BookSpecialist — подія спрацює для всіх трьох.
+        // ?.Invoke: якщо підписників немає, нічого не відбувається (без NullReferenceException).
+        AppointmentBooked?.Invoke(
+            this,
+            new AppointmentEventArgs(
+                appointment.Id,
+                appointment.PatientId,
+                appointment.DoctorId,
+                appointment.ScheduledAt,
+                appointment.Notes));
 
         return true;
     }

@@ -7,6 +7,7 @@ using System.Globalization;
 using System.Text;
 using ClinicApp.Interfaces;
 using ClinicApp.Comparators;
+using ClinicApp.Events;
 
 
 public class Program
@@ -19,6 +20,9 @@ public class Program
         Console.OutputEncoding = Encoding.UTF8;
 
         Clinic clinic = new Clinic("Медична Клініка");
+
+        // Підписка до початкових даних — тож і їхні записи викличуть обробник.
+        clinic.Appointments.AppointmentBooked += OnAppointmentBookedConsole;
 
         clinic.Patients.Add(new Patient(
             "Іван",
@@ -380,6 +384,11 @@ public class Program
             Console.WriteLine(item);
         }
     }
+
+    public static void OnAppointmentBookedConsole(object? sender, AppointmentEventArgs e) =>
+        Console.WriteLine(
+            $"  [EVENT] Запис #{e.AppointmentId} створено: " +
+            $"пацієнт #{e.PatientId} → лікар #{e.DoctorId}, {e.ScheduledAt:dd.MM.yyyy HH:mm}");
 
     public static void SaveSessionOnExit(Clinic clinic)
     {
