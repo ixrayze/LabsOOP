@@ -1,12 +1,19 @@
 
 using ClinicApp.Models;
 using ClinicApp.Interfaces;
+using ClinicApp.Events;
 
 namespace ClinicApp.Managers;
 
 public class AppointmentManager
 {
     private const int MaxAppointments = 500;
+
+    // Менеджер лише повідомляє «запис створено»; хто й як реагує — вирішують підписники.
+    public event EventHandler<AppointmentEventArgs>? AppointmentBooked;
+    public event EventHandler<AppointmentEventArgs>? UrgentAppointmentBooked;
+    public event EventHandler<AppointmentEventArgs>? AppointmentCancelled;
+    public event EventHandler<AppointmentEventArgs>? AppointmentCompleted;
 
     private Appointment[] _appointments = new Appointment[MaxAppointments];
     private int _count;
@@ -72,7 +79,15 @@ public class AppointmentManager
             urgencyNote,
             durationMinutes);
 
-        return AddAppointment(appointment);
+        if (!AddAppointment(appointment))
+        {
+            return false;
+        }
+
+        // Терміновий запис — теж запис: AppointmentBooked уже піднято в AddAppointment.
+        UrgentAppointmentBooked?.Invoke(this, CreateEventArgs(appointment, urgencyNote));
+
+        return true;
     }
 
     public bool BookSpecialist(
@@ -128,34 +143,51 @@ public class AppointmentManager
             $"{patient.FullName} → {doctor.FullName} о " +
             $"{appointment.ScheduledAt:dd.MM.yyyy HH:mm}");
 
+        // Спільний метод для Book/BookUrgent/BookSpecialist — подія спрацює для всіх трьох.
+        // ?.Invoke: якщо підписників немає, нічого не відбувається (без NullReferenceException).
+        AppointmentBooked?.Invoke(this, CreateEventArgs(appointment, appointment.Notes));
+
         return true;
     }
+
+    private static AppointmentEventArgs CreateEventArgs(Appointment appointment, string notes) =>
+        new AppointmentEventArgs(
+            appointment.Id,
+            appointment.PatientId,
+            appointment.DoctorId,
+            appointment.ScheduledAt,
+            notes);
 
     public bool Cancel(int id, string reason)
     {
         Appointment? appointment = FindById(id);
 
-        if (appointment == null)
+        if (appointment == null || !appointment.Cancel(reason))
         {
             return false;
         }
 
-        return appointment.Cancel(reason);
+        AppointmentCancelled?.Invoke(this, CreateEventArgs(appointment, reason));
+
+        return true;
     }
 
     public bool Complete(int id)
     {
         Appointment? appointment = FindById(id);
 
-        if (appointment == null)
+        if (appointment == null || !appointment.Complete())
         {
             return false;
         }
 
-        return appointment.Complete();
+        AppointmentCompleted?.Invoke(this, CreateEventArgs(appointment, appointment.Notes));
+
+        return true;
     }
 
-    public static int CancelAll(
+    // Не static: подія належить екземпляру менеджера, тож піднімати її може лише він.
+    public int CancelAll(
         ICancellable[] items,
         string reason = "")
     {
@@ -166,6 +198,11 @@ public class AppointmentManager
             if (items[i].Cancel(reason))
             {
                 cancelledCount++;
+
+                if (items[i] is Appointment appointment)
+                {
+                    AppointmentCancelled?.Invoke(this, CreateEventArgs(appointment, reason));
+                }
             }
         }
 

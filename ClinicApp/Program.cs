@@ -7,6 +7,7 @@ using System.Globalization;
 using System.Text;
 using ClinicApp.Interfaces;
 using ClinicApp.Comparators;
+using ClinicApp.Events;
 
 
 public class Program
@@ -19,6 +20,9 @@ public class Program
         Console.OutputEncoding = Encoding.UTF8;
 
         Clinic clinic = new Clinic("Медична Клініка");
+
+        // Підписка до початкових даних — тож і їхні записи викличуть обробник.
+        clinic.Appointments.AppointmentBooked += OnAppointmentBookedConsole;
 
         clinic.Patients.Add(new Patient(
             "Іван",
@@ -176,6 +180,23 @@ public class Program
                 {
                     if (choice == "0")
                     {
+                        // Підсумок — явна дія користувача перед виходом, а не реакція на подію.
+                        clinic.Tracker.PrintSummary();
+
+                        try
+                        {
+                            clinic.Tracker.SaveSummary();
+                            Console.WriteLine("Підсумок збережено у session_summary.txt.");
+                        }
+                        catch (IOException ex)
+                        {
+                            Console.WriteLine($"Не вдалося зберегти підсумок: {ex.Message}");
+                        }
+                        catch (UnauthorizedAccessException ex)
+                        {
+                            Console.WriteLine($"Немає доступу до файлу підсумку: {ex.Message}");
+                        }
+
                         SaveSessionOnExit(clinic);
                     }
 
@@ -381,6 +402,11 @@ public class Program
         }
     }
 
+    public static void OnAppointmentBookedConsole(object? sender, AppointmentEventArgs e) =>
+        Console.WriteLine(
+            $"  [EVENT] Запис #{e.AppointmentId} створено: " +
+            $"пацієнт #{e.PatientId} → лікар #{e.DoctorId}, {e.ScheduledAt:dd.MM.yyyy HH:mm}");
+
     public static void SaveSessionOnExit(Clinic clinic)
     {
         Console.Write("Зберегти сесію? (y/n): ");
@@ -581,7 +607,8 @@ public class Program
                     continue;
                 }
 
-                if (plan.Complete())
+                // Через менеджер, а не plan.Complete(): лише так піднімається PlanCompleted.
+                if (clinic.TreatmentPlans.Complete(plan.Id))
                 {
                     Console.WriteLine($"План [{plan.Id}] завершено.");
                 }
@@ -809,7 +836,6 @@ public class Program
                 if (clinic.Billing.PayAppointment(appointmentId))
                 {
                     Console.WriteLine($"Запис [{appointmentId}] оплачено.");
-                    clinic.Logger.LogInfo($"Запис #{appointmentId} оплачено");
                 }
                 else
                 {
@@ -1258,8 +1284,6 @@ public class Program
                             phone);
 
                     clinic.Patients.Add(patient);
-                    clinic.Logger.LogInfo(
-                        $"Додано пацієнта #{patient.Id}: {patient.FullName}");
                 }
                 else if (choice == "3")
                 {
@@ -1699,23 +1723,11 @@ public class Program
                             minute,
                             0);
 
-                    bool booked =
-                        clinic.Appointments.Book(
-                            patientId,
-                            doctorId,
-                            scheduledAt,
-                            duration);
-
-                    if (booked)
-                    {
-                        // Book повертає лише bool, тож новий запис — останній у списку.
-                        Appointment created =
-                            clinic.Appointments[clinic.Appointments.Count - 1]!;
-
-                        clinic.Logger.LogInfo(
-                            $"Запис #{created.Id} створено: " +
-                            $"пацієнт #{patientId} → лікар #{doctorId}");
-                    }
+                    clinic.Appointments.Book(
+                        patientId,
+                        doctorId,
+                        scheduledAt,
+                        duration);
                 }
                 else if (choice == "3")
                 {
@@ -1804,8 +1816,6 @@ public class Program
                     {
                         Console.WriteLine(
                             "Запис скасовано.");
-                        clinic.Logger.LogInfo(
-                            $"Запис #{id} скасовано: {reason}");
                     }
                     else
                     {
@@ -1830,8 +1840,6 @@ public class Program
                     {
                         Console.WriteLine(
                             "Запис завершено.");
-                        clinic.Logger.LogInfo(
-                            $"Запис #{id} завершено");
                     }
                     else
                     {
@@ -1852,7 +1860,7 @@ public class Program
                         clinic.Appointments.GetByPatient(patientId);
 
                     int cancelledCount =
-                        AppointmentManager.CancelAll(appointments, reason);
+                        clinic.Appointments.CancelAll(appointments, reason);
 
                     Console.WriteLine($"Скасовано записів: {cancelledCount}");
                 }

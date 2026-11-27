@@ -1,4 +1,5 @@
 using System.Text;
+using ClinicApp.Events;
 
 namespace ClinicApp.Utils;
 
@@ -25,6 +26,43 @@ public class ClinicLogger
     {
         Write("ERROR", message);
     }
+
+    // Обробники подій: Logger не знає, хто піднімає подію, — підписку робить Clinic.
+    public void OnPatientAdded(object? sender, PatientEventArgs e) =>
+        LogInfo($"Новий пацієнт #{e.PatientId}: {e.FullName}");
+
+    public void OnAppointmentBooked(object? sender, AppointmentEventArgs e) =>
+        LogInfo($"Запис #{e.AppointmentId} створено: пацієнт #{e.PatientId} → лікар #{e.DoctorId}");
+
+    public void OnUrgentAppointmentBooked(object? sender, AppointmentEventArgs e)
+    {
+        string message = $"ТЕРМІНОВИЙ запис #{e.AppointmentId}: {e.Notes}";
+
+        LogWarning(message);
+
+        Directory.CreateDirectory("alerts");
+
+        string alertPath = Path.Combine("alerts", $"urgent_{DateTime.Today:yyyy-MM-dd}.txt");
+
+        File.AppendAllText(
+            alertPath,
+            $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {message} " +
+            $"(пацієнт #{e.PatientId} → лікар #{e.DoctorId}, {e.ScheduledAt:dd.MM.yyyy HH:mm})" +
+            Environment.NewLine,
+            Encoding.UTF8);
+    }
+
+    public void OnAppointmentCancelled(object? sender, AppointmentEventArgs e) =>
+        LogInfo($"Запис #{e.AppointmentId} скасовано: {e.Notes}");
+
+    public void OnAppointmentCompleted(object? sender, AppointmentEventArgs e) =>
+        LogInfo($"Запис #{e.AppointmentId} завершено");
+
+    public void OnPaymentReceived(object? sender, PaymentEventArgs e) =>
+        LogInfo($"Оплата запису #{e.AppointmentId}: {e.Amount:F2} грн");
+
+    public void OnPlanCompleted(object? sender, TreatmentPlanEventArgs e) =>
+        LogInfo($"План лікування #{e.PlanId} завершено: пацієнт #{e.PatientId}, {e.Diagnosis}");
 
     public string[] GetLastLines(int n)
     {
