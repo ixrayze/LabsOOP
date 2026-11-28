@@ -169,6 +169,7 @@ public class Program
             Console.WriteLine("8. Аналітика     — рейтинги лікарів і пацієнтів");
             Console.WriteLine("9. Плани лікування — рефлексія, атрибути");
             Console.WriteLine("10. Файли        — журнал, звіти, імпорт");
+            Console.WriteLine("11. Звіти        — спеціальності, топи, виручка по місяцях");
             Console.WriteLine("0. Вийти");
             Console.Write("Ваш вибір: ");
 
@@ -242,6 +243,10 @@ public class Program
                 else if (choice == "10")
                 {
                     FilesMenu(clinic);
+                }
+                else if (choice == "11")
+                {
+                    ReportsMenu(clinic);
                 }
                 else
                 {
@@ -433,6 +438,126 @@ public class Program
         {
             Console.WriteLine($"Немає доступу до файлу сесії: {ex.Message}");
             clinic.Logger.LogError($"Помилка збереження сесії: {ex.Message}");
+        }
+    }
+
+    public static void ReportsMenu(Clinic clinic)
+    {
+        while (true)
+        {
+            Console.WriteLine();
+            Console.WriteLine("── Звіти ───────────────────────");
+            Console.WriteLine("  1. Спеціальності");
+            Console.WriteLine("  2. Найзавантаженіший лікар");
+            Console.WriteLine("  3. Пацієнти з кількома візитами");
+            Console.WriteLine("  4. Топ-3 лікарів за виручкою");
+            Console.WriteLine("  5. Чи є термінові записи");
+            Console.WriteLine("  6. Активні спеціальності");
+            Console.WriteLine("  7. Виручка по місяцях");
+            Console.WriteLine("  0. Назад");
+            Console.Write("Оберіть: ");
+
+            string? choice = Console.ReadLine();
+
+            if (choice == "0" || choice == null)
+            {
+                return;
+            }
+
+            if (choice == "1")
+            {
+                SpecialityReport[] reports = clinic.Reports.GetSpecialityStats().ToArray();
+
+                if (reports.Length == 0)
+                {
+                    Console.WriteLine("Немає лікарів.");
+                }
+
+                foreach (SpecialityReport report in reports)
+                {
+                    Console.WriteLine(report);
+                }
+            }
+            else if (choice == "2")
+            {
+                string? name = clinic.Reports.FindBusiestDoctorName();
+
+                Console.WriteLine(name ?? "Немає лікарів.");
+            }
+            else if (choice == "3")
+            {
+                Console.Write("Мінімальна кількість візитів: ");
+
+                if (!int.TryParse(Console.ReadLine(), out int minVisits) || minVisits <= 0)
+                {
+                    Console.WriteLine("Введіть додатне ціле число.");
+                    continue;
+                }
+
+                string[] names = clinic.Reports.GetPatientsWithMultipleVisits(minVisits).ToArray();
+
+                if (names.Length == 0)
+                {
+                    Console.WriteLine("Таких пацієнтів немає.");
+                }
+
+                foreach (string name in names)
+                {
+                    Console.WriteLine(name);
+                }
+            }
+            else if (choice == "4")
+            {
+                DoctorStats[] top = clinic.Reports.GetTopEarners(3).ToArray();
+
+                if (top.Length == 0)
+                {
+                    Console.WriteLine("Немає лікарів.");
+                }
+
+                for (int i = 0; i < top.Length; i++)
+                {
+                    Console.WriteLine($"  {i + 1}. {top[i].FullName} — {top[i].TotalRevenue:F2} грн");
+                }
+            }
+            else if (choice == "5")
+            {
+                Console.WriteLine(clinic.Reports.HasAnyUrgentAppointments() ? "Так" : "Ні");
+            }
+            else if (choice == "6")
+            {
+                Speciality[] specialities = clinic.Reports.GetActiveSpecialities().ToArray();
+
+                if (specialities.Length == 0)
+                {
+                    Console.WriteLine("Немає лікарів.");
+                }
+
+                foreach (Speciality speciality in specialities)
+                {
+                    Console.WriteLine(ClinicFormatter.FormatSpeciality(speciality));
+                }
+            }
+            else if (choice == "7")
+            {
+                (int Year, int Month, decimal Total)[] months =
+                    clinic.Reports.GetMonthlyRevenue().ToArray();
+
+                if (months.Length == 0)
+                {
+                    Console.WriteLine("Записів немає.");
+                }
+
+                foreach ((int Year, int Month, decimal Total) month in months)
+                {
+                    Console.WriteLine(
+                        $"{month.Year}/{month.Month.ToString("D2")} — {month.Total:F2} грн");
+                }
+            }
+            else
+            {
+                Console.WriteLine("Невідомий пункт меню.");
+            }
         }
     }
 
